@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="description" content="ACCOUNTS (ContaSmart AI) — Gerenciamento, leitura OCR e explicação inteligente de contas Sabesp e Enel." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ACCOUNTS • ContaSmart AI</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            electric: '#0066FF',
+            neoncyan: '#00F0FF',
+            techpurple: '#7C3AED',
+            graphite: '#090D16',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism Cards */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+    }
+    html:not(.dark) .glass-panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .sub-panel {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    html:not(.dark) .sub-panel {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+
+    /* Animação de escaneamento laser OCR */
+    @keyframes scanLaser {
+      0% { top: 0%; opacity: 0.2; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 0%; opacity: 0.2; }
+    }
+    .animate-laser {
+      animation: scanLaser 2s ease-in-out infinite;
+    }
+
+    /* Scrollbar customizada */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#090D16] text-slate-100 dark:bg-[#090D16] dark:text-slate-100 transition-colors duration-300 selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- =========================================================================
+       TOAST NOTIFICATION FLUTUANTE
+  ========================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 hidden">
+    <div id="toast-box" class="px-4 py-3 rounded-2xl shadow-2xl border flex items-center gap-3 text-xs sm:text-sm font-semibold bg-slate-900/95 border-cyan-500/50 text-cyan-100">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+      <span id="toast-message">Operação concluída!</span>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO / RECUPERAÇÃO / ACESSO DEMO)
+  ========================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <!-- Luzes de fundo futuristas -->
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[480px] bg-violet-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+      <!-- Coluna Institucional -->
+      <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 text-cyan-400 text-xs font-bold tracking-wider uppercase">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Inteligência Artificial para Utilidades
+        </div>
+
+        <div class="flex items-center justify-center lg:justify-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0066FF] via-[#00F0FF] to-[#7C3AED] flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <i data-lucide="zap" class="w-7 h-7 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-blue-400 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
+              ACCOUNTS
+            </h1>
+            <p class="text-xs font-semibold tracking-widest uppercase text-slate-400">ContaSmart AI Platform</p>
+          </div>
+        </div>
+
+        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+          Entenda cada centavo das suas contas de <span class="text-cyan-400">água</span> e <span class="text-blue-400">energia</span> com IA.
+        </h2>
+
+        <p class="text-sm sm:text-base leading-relaxed text-slate-400 dark:text-slate-400">
+          Escaneie faturas da <strong class="text-cyan-400">Sabesp</strong> e <strong class="text-blue-400">Enel</strong> em segundos. Nossa IA extrai consumo, tarifas, bandeiras e impostos, explica cada item em português simples e alerta sobre aumentos inesperados.
+        </p>
+
+        <div class="grid grid-cols-3 gap-3 pt-2">
+          <div class="glass-panel p-3.5 rounded-2xl text-center">
+            <i data-lucide="scan-line" class="w-5 h-5 text-cyan-400 mx-auto mb-1"></i>
+            <p class="text-xs font-bold">OCR Neural</p>
+            <p class="text-[11px] text-slate-400">Foto ou PDF</p>
+          </div>
+          <div class="glass-panel p-3.5 rounded-2xl text-center">
+            <i data-lucide="bot" class="w-5 h-5 text-violet-400 mx-auto mb-1"></i>
+            <p class="text-xs font-bold">Explicador IA</p>
+            <p class="text-[11px] text-slate-400">Item por item</p>
+          </div>
+          <div class="glass-panel p-3.5 rounded-2xl text-center">
+            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400 mx-auto mb-1"></i>
+            <p class="text-xs font-bold">PWA & LGPD</p>
+            <p class="text-[11px] text-slate-400">100% Seguro</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coluna Formulário -->
+      <div class="lg:col-span-6">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8">
+          <button onclick="enterDemoMode()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0066FF] via-[#06B6D4] to-[#7C3AED] hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer mb-6">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            Entrar com Conta Demo (Dados Pré-carregados)
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+
+          <div class="relative flex py-2 items-center mb-5">
+            <div class="flex-grow border-t border-slate-700/50"></div>
+            <span class="flex-shrink mx-3 text-xs uppercase tracking-wider text-slate-400">ou acesse sua conta</span>
+            <div class="flex-grow border-t border-slate-700/50"></div>
+          </div>
+
+          <!-- Abas Login / Cadastro -->
+          <div id="auth-tabs" class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900/60 border border-slate-800 mb-5">
+            <button type="button" id="tab-login-btn" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all">
+              Entrar
+            </button>
+            <button type="button" id="tab-register-btn" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">
+              Criar Conta
+            </button>
+          </div>
+
+          <div id="auth-feedback" class="hidden mb-4 p-3 rounded-xl text-xs flex items-center gap-2"></div>
+
+          <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <div id="field-name" class="hidden">
+              <label class="block text-xs font-semibold mb-1.5">Nome Completo</label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="auth-name" placeholder="Ex: Mariana Silva Oliveira" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm bg-slate-900/90 border border-slate-700 text-white outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">E-mail</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="email" id="auth-email" required placeholder="seu@email.com" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm bg-slate-900/90 border border-slate-700 text-white outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div id="field-password">
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-semibold">Senha</label>
+                <button type="button" onclick="switchAuthMode('reset')" class="text-xs text-cyan-400 hover:underline">Esqueceu a senha?</button>
+              </div>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="password" id="auth-password" placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl text-sm bg-slate-900/90 border border-slate-700 text-white outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition-all cursor-pointer">
+              Acessar Plataforma
+            </button>
+
+            <button type="button" id="back-to-login-btn" onclick="switchAuthMode('login')" class="hidden w-full text-center text-xs text-slate-400 hover:text-white pt-1">
+              Voltar para o login
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APLICATIVO PRINCIPAL (DASHBOARD + 8 MÓDULOS INTEGRADOS)
+  ========================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col lg:flex-row">
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 z-30 border-r border-slate-800/80 dark:bg-[#0B101D]/95 bg-white p-5">
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0066FF] via-[#00F0FF] to-[#7C3AED] flex items-center justify-center shadow-lg shadow-blue-500/30">
+          <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <span class="text-xl font-black tracking-tight bg-gradient-to-r from-blue-400 via-cyan-400 to-violet-400 bg-clip-text text-transparent">
+            ACCOUNTS
+          </span>
+          <p class="text-[10px] uppercase tracking-widest font-bold text-slate-400">ContaSmart AI</p>
+        </div>
+      </div>
+
+      <nav id="desktop-nav" class="flex-1 space-y-1.5"></nav>
+
+      <div class="pt-4 border-t border-slate-800/40 space-y-3">
+        <div id="demo-badge" class="hidden px-3 py-2 rounded-xl bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+          <span>Modo Demonstração Ativo</span>
+        </div>
+        <button onclick="logoutUser()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Sair da Conta</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA DIREITA (HEADER + CONTEÚDO) -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-24 lg:pb-8">
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-20 backdrop-blur-xl border-b border-slate-800/60 dark:bg-[#090D16]/85 bg-white/85 px-4 sm:px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-[#0066FF] to-[#00F0FF] flex items-center justify-center">
+            <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 id="header-title" class="text-base sm:text-lg font-extrabold leading-tight">Início</h1>
+            <p class="text-xs hidden sm:block text-slate-400">Gestão Inteligente de Água (Sabesp) e Energia (Enel)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="navigateTo('analyze')" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:opacity-95 text-white text-xs font-bold shadow-md shadow-cyan-500/20 cursor-pointer">
+            <i data-lucide="scan-line" class="w-4 h-4"></i>
+            <span>Analisar Conta</span>
+          </button>
+
+          <!-- Alternar Tema -->
+          <button onclick="toggleTheme()" title="Alternar Tema" class="p-2.5 rounded-xl border border-slate-700/60 dark:bg-slate-900 bg-slate-100 text-amber-400 hover:opacity-85 transition-all cursor-pointer">
+            <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Notificações -->
+          <div class="relative">
+            <button onclick="toggleNotifications()" class="p-2.5 rounded-xl border border-slate-700/60 dark:bg-slate-900 bg-slate-100 dark:text-slate-300 text-slate-700 hover:opacity-85 transition-all cursor-pointer relative">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl glass-panel p-4 z-50">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-700/40">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                  <i data-lucide="bell" class="w-4 h-4 text-cyan-400"></i> Alertas Inteligentes
+                </h3>
+                <button onclick="markAllNotificationsRead()" class="text-xs text-cyan-400 hover:underline">Marcar lidas</button>
+              </div>
+              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-700/30 my-2"></div>
+            </div>
+          </div>
+
+          <!-- Avatar Perfil -->
+          <button onclick="navigateTo('profile')" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-cyan-500/50 transition-all cursor-pointer">
+            <div id="header-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-violet-600 text-white font-bold text-xs flex items-center justify-center">M</div>
+            <span id="header-username" class="text-xs font-bold hidden md:inline max-w-[110px] truncate">Mariana</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO DINÂMICO DAS TELAS -->
+      <main id="main-content" class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6"></main>
+    </div>
+
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/80 dark:bg-[#0B101D]/95 bg-white/95 backdrop-blur-xl px-2 py-2 flex items-center justify-around">
+      <button onclick="navigateTo('dashboard')" data-mob="dashboard" class="mob-nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-bold text-cyan-400">
+        <i data-lucide="home" class="w-5 h-5"></i><span>Início</span>
+      </button>
+      <button onclick="navigateTo('bills')" data-mob="bills" class="mob-nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-bold text-slate-400">
+        <i data-lucide="file-text" class="w-5 h-5"></i><span>Contas</span>
+      </button>
+      <button onclick="navigateTo('analyze')" class="-mt-6 w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-cyan-500 to-violet-600 text-white shadow-lg shadow-cyan-500/30 flex items-center justify-center">
+        <i data-lucide="scan-line" class="w-6 h-6"></i>
+      </button>
+      <button onclick="navigateTo('locations')" data-mob="locations" class="mob-nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-bold text-slate-400">
+        <i data-lucide="map-pin" class="w-5 h-5"></i><span>Locais</span>
+      </button>
+      <button onclick="navigateTo('assistant')" data-mob="assistant" class="mob-nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-bold text-slate-400">
+        <i data-lucide="bot" class="w-5 h-5"></i><span>IA Chat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DETALHADO DA CONTA (HISTÓRICO)
+  ========================================================================== -->
+  <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="bill-modal-content" class="glass-panel w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl p-6 space-y-5"></div>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT PRINCIPAL (ESTADO, PERSISTÊNCIA, OCR IA, GRÁFICOS, PWA)
+  ========================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. SUPORTE PWA (WEB APP MANIFEST + SERVICE WORKER INLINE PARA PWA BUILDER)
+    // =========================================================================
+    (function setupPWA() {
+      const manifest = {
+        name: "ACCOUNTS - ContaSmart AI",
+        short_name: "ACCOUNTS",
+        description: "Gerenciamento inteligente, leitura OCR e explicação por IA de contas Sabesp e Enel.",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#090D16",
+        theme_color: "#0066FF",
+        orientation: "portrait-primary",
+        icons: [
+          {
+            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230066FF'/%3E%3Cstop offset='50%25' stop-color='%2300F0FF'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpath d='M280 96L144 288h112l-24 128 136-192H256z' fill='%23ffffff'/%3E%3C/svg%3E",
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestURL = URL.createObjectURL(manifestBlob);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = manifestURL;
+      document.head.appendChild(link);
+    })();
+
+    // =========================================================================
+    // 2. DADOS DE REFERÊNCIA REALISTAS (SABESP & ENEL + UNIDADES OFICIAIS SP)
+    // =========================================================================
+    const DEMO_BILLS = [
+      {
+        id: 'demo-enel-2026-11',
+        provider: 'ENEL',
+        monthYear: '11/2026',
+        monthLabel: 'Nov/26',
+        sortKey: '2026-11',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '0293847561',
+        clientCode: '700489213',
+        issueDate: '05/11/2026',
+        dueDateFormatted: '05/12/2026',
+        consumption: 285,
+        consumptionUnit: 'kWh',
+        totalValue: 268.45,
+        status: 'pending',
+        tariffFlag: 'Bandeira Amarela (+R$ 1,88 / 100 kWh)',
+        aiSummary: 'Sua conta de energia teve um leve aumento de 6,3% em relação a outubro devido ao acionamento da Bandeira Amarela e maior uso de climatização.',
+        items: [
+          { name: 'Energia Ativa Fornecida (TE)', value: 108.30, percentage: 40, explanation: 'Representa o custo da energia elétrica efetivamente gerada e consumida pelos aparelhos da residência.', reason: 'Cobrança proporcional aos 285 kWh medidos no ciclo.', calculation: '285 kWh × R$ 0,3800' },
+          { name: 'Uso do Sistema de Distribuição (TUSD)', value: 82.65, percentage: 31, explanation: 'Valor destinado à manutenção dos postes, fios, transformadores e transporte da energia até o imóvel.', reason: 'Remuneração da infraestrutura da rede elétrica Enel.', calculation: '285 kWh × R$ 0,2900' },
+          { name: 'Adicional Bandeira Amarela', value: 5.36, percentage: 2, explanation: 'Acréscimo temporário quando os reservatórios hidrelétricos exigem acionamento térmico moderado.', reason: 'Sinalização tarifária mensal definida pela ANEEL.', calculation: '2,85 × R$ 1,88' },
+          { name: 'Tributos (ICMS, PIS e COFINS)', value: 53.24, percentage: 20, explanation: 'Impostos estaduais e federais obrigatórios incidentes sobre o fornecimento.', reason: 'Arrecadação tributária prevista em lei.', calculation: 'Alíquota composta ~19,8%' },
+          { name: 'CIP - Iluminação Pública', value: 18.90, percentage: 7, explanation: 'Taxa municipal repassada à Prefeitura para custear iluminação das ruas e praças.', reason: 'Contribuição prevista no Art. 149-A da Constituição.', calculation: 'Faixa residencial fixa' }
+        ]
+      },
+      {
+        id: 'demo-sabesp-2026-11',
+        provider: 'SABESP',
+        monthYear: '11/2026',
+        monthLabel: 'Nov/26',
+        sortKey: '2026-11',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '88472910-4',
+        clientCode: '1192837465',
+        issueDate: '08/11/2026',
+        dueDateFormatted: '10/12/2026',
+        consumption: 14,
+        consumptionUnit: 'm³',
+        totalValue: 134.80,
+        status: 'pending',
+        tariffFlag: 'Tarifa Residencial Normal',
+        aiSummary: 'Consumo dentro da média histórica (14 m³ = 14.000 litros). A tarifa de esgoto corresponde a 100% do valor da água fornecida, padrão na capital paulista.',
+        items: [
+          { name: 'Fornecimento de Água Tratada', value: 63.40, percentage: 47, explanation: 'Captação, tratamento químico e abastecimento de água potável até o hidrômetro.', reason: 'Consumo registrado de 14 m³ (14.000 litros).', calculation: 'Mínimo 10 m³ (R$ 39,80) + 4 m³ × R$ 5,90' },
+          { name: 'Coleta e Tratamento de Esgoto', value: 63.40, percentage: 47, explanation: 'Serviço de coleta pela rede pública e tratamento ambiental dos efluentes domésticos.', reason: 'Regra regulatória aplica fator 1:1 sobre o volume de água.', calculation: '100% do valor faturado de água' },
+          { name: 'Taxa de Regulação (TRFC)', value: 8.00, percentage: 6, explanation: 'Encargo regulatório destinado à agência fiscalizadora dos serviços de saneamento.', reason: 'Encargo obrigatório de concessão.', calculation: 'Percentual regulatório' }
+        ]
+      },
+      {
+        id: 'demo-enel-2026-10',
+        provider: 'ENEL',
+        monthYear: '10/2026',
+        monthLabel: 'Out/26',
+        sortKey: '2026-10',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '0293847561',
+        clientCode: '700489213',
+        issueDate: '05/10/2026',
+        dueDateFormatted: '05/11/2026',
+        consumption: 268,
+        consumptionUnit: 'kWh',
+        totalValue: 247.10,
+        status: 'paid',
+        tariffFlag: 'Bandeira Verde (Sem acréscimo)',
+        aiSummary: 'Fatura quitada em dia. Bandeira Verde manteve o custo por kWh otimizado.',
+        items: [
+          { name: 'Energia Ativa + Distribuição', value: 179.56, percentage: 73, explanation: 'Geração e transporte de 268 kWh até sua residência.', reason: 'Consumo medido no ciclo.', calculation: '268 kWh × R$ 0,6700' },
+          { name: 'Tributos e CIP Iluminação Pública', value: 67.54, percentage: 27, explanation: 'Impostos estaduais/federais e iluminação pública.', reason: 'Encargos legais obrigatórios.', calculation: 'ICMS/PIS/COFINS + CIP' }
+        ]
+      },
+      {
+        id: 'demo-sabesp-2026-10',
+        provider: 'SABESP',
+        monthYear: '10/2026',
+        monthLabel: 'Out/26',
+        sortKey: '2026-10',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '88472910-4',
+        clientCode: '1192837465',
+        issueDate: '08/10/2026',
+        dueDateFormatted: '10/11/2026',
+        consumption: 13,
+        consumptionUnit: 'm³',
+        totalValue: 122.40,
+        status: 'paid',
+        tariffFlag: 'Tarifa Residencial Normal',
+        aiSummary: 'Consumo controlado de 13 m³ com economia frente ao mês seguinte.',
+        items: [
+          { name: 'Água Tratada + Coleta de Esgoto', value: 115.00, percentage: 94, explanation: 'Abastecimento de 13 m³ de água e tratamento de esgoto.', reason: 'Medição mensal.', calculation: 'Tarifa progressiva 13 m³' },
+          { name: 'Taxa de Regulação (TRFC)', value: 7.40, percentage: 6, explanation: 'Encargo regulatório.', reason: 'Regulação ARSESP.', calculation: 'Alíquota regulatória' }
+        ]
+      },
+      {
+        id: 'demo-enel-2026-09',
+        provider: 'ENEL',
+        monthYear: '09/2026',
+        monthLabel: 'Set/26',
+        sortKey: '2026-09',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '0293847561',
+        clientCode: '700489213',
+        issueDate: '05/09/2026',
+        dueDateFormatted: '05/10/2026',
+        consumption: 252,
+        consumptionUnit: 'kWh',
+        totalValue: 232.90,
+        status: 'paid',
+        tariffFlag: 'Bandeira Verde',
+        aiSummary: 'Menor consumo do trimestre (252 kWh).',
+        items: [
+          { name: 'Energia + Distribuição + Tributos', value: 232.90, percentage: 100, explanation: 'Fornecimento completo de 252 kWh.', reason: 'Ciclo Setembro/2026.', calculation: 'Tarifa convencional' }
+        ]
+      },
+      {
+        id: 'demo-sabesp-2026-09',
+        provider: 'SABESP',
+        monthYear: '09/2026',
+        monthLabel: 'Set/26',
+        sortKey: '2026-09',
+        holderName: 'Mariana Silva Oliveira',
+        address: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP',
+        accountNumber: '88472910-4',
+        clientCode: '1192837465',
+        issueDate: '08/09/2026',
+        dueDateFormatted: '10/10/2026',
+        consumption: 15,
+        consumptionUnit: 'm³',
+        totalValue: 146.90,
+        status: 'paid',
+        tariffFlag: 'Tarifa Residencial Normal',
+        aiSummary: 'Consumo de 15 m³.',
+        items: [
+          { name: 'Água + Esgoto + Encargos', value: 146.90, percentage: 100, explanation: 'Fornecimento de 15 m³ de água tratada e coleta de esgoto.', reason: 'Ciclo Setembro/2026.', calculation: 'Tarifa progressiva 15 m³' }
+        ]
+      }
+    ];
+
+    const SERVICE_LOCATIONS = [
+      { id: 'loc-1', provider: 'SABESP', name: 'Agência Sabesp — Poupatempo Sé', address: 'Praça do Carmo, s/n - Sé, São Paulo - SP, 01019-020', neighborhood: 'Sé / Centro', city: 'São Paulo', cep: '01019-020', lat: -23.5505, lng: -46.6333, hours: 'Seg a Sex: 07h às 19h | Sáb: 07h às 13h', phone: '0800 055 0195' },
+      { id: 'loc-2', provider: 'ENEL', name: 'Loja de Atendimento Enel — Liberdade', address: 'Rua Galvão Bueno, 48 - Liberdade, São Paulo - SP, 01506-000', neighborhood: 'Liberdade', city: 'São Paulo', cep: '01506-000', lat: -23.5568, lng: -46.6345, hours: 'Seg a Sex: 08h30 às 16h30', phone: '0800 72 72 120' },
+      { id: 'loc-3', provider: 'SABESP', name: 'Agência Sabesp — Pinheiros', address: 'Rua Costa Carvalho, 300 - Pinheiros, São Paulo - SP, 05429-000', neighborhood: 'Pinheiros', city: 'São Paulo', cep: '05429-000', lat: -23.5664, lng: -46.6975, hours: 'Seg a Sex: 08h às 16h', phone: '0800 055 0195' },
+      { id: 'loc-4', provider: 'ENEL', name: 'Loja de Atendimento Enel — Pinheiros', address: 'Rua Teodoro Sampaio, 2387 - Pinheiros, São Paulo - SP, 05405-250', neighborhood: 'Pinheiros', city: 'São Paulo', cep: '05405-250', lat: -23.5651, lng: -46.6912, hours: 'Seg a Sex: 08h30 às 16h30', phone: '0800 72 72 120' },
+      { id: 'loc-5', provider: 'ENEL', name: 'Loja de Atendimento Enel — Santo Amaro', address: 'Av. Adolfo Pinheiro, 1000 - Santo Amaro, São Paulo - SP, 04734-002', neighborhood: 'Santo Amaro', city: 'São Paulo', cep: '04734-002', lat: -23.6481, lng: -46.7019, hours: 'Seg a Sex: 08h30 às 16h30', phone: '0800 72 72 120' },
+      { id: 'loc-6', provider: 'SABESP', name: 'Agência Sabesp — Santana (Zona Norte)', address: 'Rua Voluntários da Pátria, 2128 - Santana, São Paulo - SP, 02010-800', neighborhood: 'Santana', city: 'São Paulo', cep: '02010-800', lat: -23.5015, lng: -46.6251, hours: 'Seg a Sex: 08h às 16h', phone: '0800 055 0195' },
+      { id: 'loc-7', provider: 'ENEL', name: 'Loja de Atendimento Enel — Tatuapé (Zona Leste)', address: 'Rua Tuiuti, 2026 - Tatuapé, São Paulo - SP, 03307-005', neighborhood: 'Tatuapé', city: 'São Paulo', cep: '03307-005', lat: -23.5414, lng: -46.5756, hours: 'Seg a Sex: 08h30 às 16h30', phone: '0800 72 72 120' },
+      { id: 'loc-8', provider: 'SABESP', name: 'Agência Sabesp — Poupatempo Guarulhos', address: 'Rua José Campanella, 189 - Macedo, Guarulhos - SP, 07112-100', neighborhood: 'Macedo', city: 'Guarulhos', cep: '07112-100', lat: -23.4675, lng: -46.5267, hours: 'Seg a Sex: 07h às 19h | Sáb: 07h às 13h', phone: '0800 055 0195' }
+    ];
+
+    // =========================================================================
+    // 3. GERENCIAMENTO DE ESTADO GLOBAL E LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      USER: 'contasmart_user',
+      BILLS: 'contasmart_bills',
+      NOTIFS: 'contasmart_notifs',
+      THEME: 'contasmart_theme',
+      SETTINGS: 'contasmart_settings',
+      GEMINI_KEY: 'contasmart_gemini_api_key'
+    };
+
+    let state = {
+      user: JSON.parse(localStorage.getItem(STORAGE_KEYS.USER) || 'null'),
+      bills: JSON.parse(localStorage.getItem(STORAGE_KEYS.BILLS) || '[]'),
+      notifications: JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFS) || '[]'),
+      theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'dark',
+      settings: JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{"reminderDays":3,"alertThreshold":15}'),
+      geminiApiKey: localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '',
+      activeTab: 'dashboard',
+      authMode: 'login',
+      analyzedResult: null,
+      uploadedFile: null,
+      historyFilterProvider: 'ALL',
+      historyFilterStatus: 'ALL',
+      historySearch: '',
+      userCoords: null,
+      locationFilter: 'ALL',
+      locationSearch: '',
+      chatMessages: [
+        {
+          role: 'assistant',
+          text: 'Olá! Sou o **ContaSmart Copilot**, sua inteligência artificial especialista em contas de água (Sabesp) e energia elétrica (Enel). Como posso ajudar você hoje?',
+          time: 'Agora'
+        }
+      ],
+      charts: {}
+    };
+
+    function persistState() {
+      if (state.user) localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+      else localStorage.removeItem(STORAGE_KEYS.USER);
+      localStorage.setItem(STORAGE_KEYS.BILLS, JSON.stringify(state.bills));
+      localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(state.notifications));
+      localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiApiKey);
+    }
+
+    function formatBRL(val) {
+      if (val === null || val === undefined || isNaN(Number(val))) return 'Não identificado';
+      return Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showToast(msg, isError = false) {
+      const container = document.getElementById('toast-container');
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.className = isError
+        ? 'px-4 py-3 rounded-2xl shadow-2xl border flex items-center gap-3 text-xs sm:text-sm font-semibold bg-rose-950/95 border-rose-500/50 text-rose-200'
+        : 'px-4 py-3 rounded-2xl shadow-2xl border flex items-center gap-3 text-xs sm:text-sm font-semibold bg-slate-900/95 border-cyan-500/50 text-cyan-100';
+      container.classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => container.classList.add('hidden'), 3800);
+    }
+
+    // =========================================================================
+    // 4. TEMA CLARO / ESCURO
+    // =========================================================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const body = document.body;
+      const icon = document.getElementById('theme-icon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        body.className = 'bg-[#090D16] text-slate-100 transition-colors duration-300';
+        if (icon) icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        body.className = 'bg-[#F4F7FB] text-slate-900 transition-colors duration-300';
+        if (icon) icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      persistState();
+      applyTheme();
+      renderCurrentTab();
+      showToast(state.theme === 'dark' ? 'Modo Escuro Neon ativado' : 'Modo Claro Executivo ativado');
+    }
+
+    // =========================================================================
+    // 5. AUTENTICAÇÃO & CONTA DEMO
+    // =========================================================================
+    function switchAuthMode(mode) {
+      state.authMode = mode;
+      const feedback = document.getElementById('auth-feedback');
+      feedback.classList.add('hidden');
+
+      const nameField = document.getElementById('field-name');
+      const passField = document.getElementById('field-password');
+      const tabs = document.getElementById('auth-tabs');
+      const backBtn = document.getElementById('back-to-login-btn');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const loginTab = document.getElementById('tab-login-btn');
+      const regTab = document.getElementById('tab-register-btn');
+
+      if (mode === 'login') {
+        tabs.classList.remove('hidden');
+        nameField.classList.add('hidden');
+        passField.classList.remove('hidden');
+        backBtn.classList.add('hidden');
+        submitBtn.textContent = 'Acessar Plataforma';
+        loginTab.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow';
+        regTab.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white';
+      } else if (mode === 'register') {
+        tabs.classList.remove('hidden');
+        nameField.classList.remove('hidden');
+        passField.classList.remove('hidden');
+        backBtn.classList.add('hidden');
+        submitBtn.textContent = 'Criar Conta e Entrar';
+        regTab.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow';
+        loginTab.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white';
+      } else {
+        tabs.classList.add('hidden');
+        nameField.classList.add('hidden');
+        passField.classList.add('hidden');
+        backBtn.classList.remove('hidden');
+        submitBtn.textContent = 'Enviar Link de Recuperação';
+      }
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const feedback = document.getElementById('auth-feedback');
+
+      if (state.authMode === 'reset') {
+        feedback.className = 'mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2';
+        feedback.textContent = 'Link de redefinição enviado para ' + email + '. Verifique sua caixa de entrada.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      if (password.length < 4) {
+        feedback.className = 'mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2';
+        feedback.textContent = 'A senha deve ter pelo menos 4 caracteres.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      const fullName = state.authMode === 'register' && name ? name : email.split('@')[0];
+      state.user = {
+        fullName: fullName.charAt(0).toUpperCase() + fullName.slice(1),
+        email,
+        createdAt: new Date().toLocaleDateString('pt-BR'),
+        isDemo: false
+      };
+
+      if (state.bills.length === 0) {
+        state.notifications = [
+          { id: 'n1', title: 'Bem-vindo ao ACCOUNTS!', message: 'Envie sua primeira fatura Sabesp ou Enel na aba Analisar Conta.', read: false, time: 'Agora' }
+        ];
+      }
+
+      persistState();
+      initAppShell();
+      showToast('Acesso realizado com sucesso!');
+    }
+
+    function enterDemoMode() {
+      state.user = {
+        fullName: 'Mariana Silva Oliveira',
+        email: 'mariana.silva@contasmart.ai',
+        createdAt: '15/08/2026',
+        isDemo: true
+      };
+      state.bills = JSON.parse(JSON.stringify(DEMO_BILLS));
+      state.notifications = [
+        { id: 'n1', title: 'Vencimento Próximo — Enel', message: 'Sua fatura Enel de R$ 268,45 vence em 05/12/2026.', read: false, time: 'Hoje, 09:30' },
+        { id: 'n2', title: 'Alerta de Consumo (+6,3%)', message: 'O consumo subiu de 268 kWh para 285 kWh com Bandeira Amarela.', read: false, time: 'Ontem' }
+      ];
+      persistState();
+      initAppShell();
+      showToast('Bem-vinda ao Modo Demonstração Completo!');
+    }
+
+    function logoutUser() {
+      state.user = null;
+      persistState();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('flex');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      showToast('Sessão encerrada com segurança.');
+    }
+
+    // =========================================================================
+    // 6. NAVEGAÇÃO E SHELL PRINCIPAL
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Início', icon: 'home' },
+      { id: 'analyze', label: 'Analisar Conta', icon: 'scan-line', badge: 'IA' },
+      { id: 'bills', label: 'Minhas Contas', icon: 'file-text' },
+      { id: 'compare', label: 'Comparativos', icon: 'bar-chart-3' },
+      { id: 'locations', label: 'Locais Próximos', icon: 'map-pin' },
+      { id: 'assistant', label: 'Assistente IA', icon: 'bot' },
+      { id: 'profile', label: 'Perfil', icon: 'user' },
+      { id: 'settings', label: 'Configurações', icon: 'settings' }
+    ];
+
+    function initAppShell() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      const shell = document.getElementById('app-shell');
+      shell.classList.remove('hidden');
+      shell.classList.add('flex');
+
+      document.getElementById('header-username').textContent = state.user.fullName.split(' ')[0];
+      document.getElementById('header-avatar').textContent = state.user.fullName.charAt(0).toUpperCase();
+      if (state.user.isDemo) document.getElementById('demo-badge').classList.remove('hidden');
+      else document.getElementById('demo-badge').classList.add('hidden');
+
+      renderSidebar();
+      renderNotifications();
+      navigateTo(state.activeTab || 'dashboard');
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('desktop-nav');
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.activeTab === item.id;
+        return `
+          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+            active
+              ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-600/25'
+              : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-800/40'
+          }">
+            <i data-lucide="${item.icon}" class="w-5 h-5 shrink-0"></i>
+            <span>${item.label}</span>
+            ${item.badge && !active ? `<span class="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 font-bold">${item.badge}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function navigateTo(tabId) {
+      state.activeTab = tabId;
+      const found = NAV_ITEMS.find(n => n.id === tabId);
+      document.getElementById('header-title').textContent = found ? found.label : 'ACCOUNTS';
+      renderSidebar();
+
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-mob') === tabId) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-cyan-400');
+        } else {
+          btn.classList.add('text-slate-400');
+          btn.classList.remove('text-cyan-400');
+        }
+      });
+
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderNotifications() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-badge');
+      if (unread > 0) {
+        badge.textContent = unread;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const list = document.getElementById('notif-list');
+      if (state.notifications.length === 0) {
+        list.innerHTML = `<p class="text-xs py-6 text-center text-slate-400">Nenhuma notificação no momento.</p>`;
+      } else {
+        list.innerHTML = state.notifications.map(n => `
+          <div class="py-3 px-2 rounded-xl ${!n.read ? 'bg-blue-500/10' : ''}">
+            <div class="flex justify-between gap-2">
+              <p class="text-xs font-bold">${n.title}</p>
+              <span class="text-[10px] text-slate-400 shrink-0">${n.time}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">${n.message}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-dropdown').classList.toggle('hidden');
+    }
+
+    function markAllNotificationsRead() {
+      state.notifications.forEach(n => n.read = true);
+      persistState();
+      renderNotifications();
+    }
+
+    // =========================================================================
+    // 7. RENDERIZAÇÃO DAS 8 TELAS DO APLICATIVO
+    // =========================================================================
+    function renderCurrentTab() {
+      const main = document.getElementById('main-content');
+      Object.values(state.charts).forEach(ch => ch && ch.destroy());
+      state.charts = {};
+
+      if (state.activeTab === 'dashboard') renderDashboard(main);
+      else if (state.activeTab === 'analyze') renderAnalyze(main);
+      else if (state.activeTab === 'bills') renderBills(main);
+      else if (state.activeTab === 'compare') renderCompare(main);
+      else if (state.activeTab === 'locations') renderLocations(main);
+      else if (state.activeTab === 'assistant') renderAssistant(main);
+      else if (state.activeTab === 'profile') renderProfile(main);
+      else if (state.activeTab === 'settings') renderSettings(main);
+
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 1: DASHBOARD
+    // -------------------------------------------------------------------------
+    function renderDashboard(container) {
+      const bills = [...state.bills].sort((a, b) => (b.sortKey || '').localeCompare(a.sortKey || ''));
+      const sabespCount = bills.filter(b => b.provider === 'SABESP').length;
+      const enelCount = bills.filter(b => b.provider === 'ENEL').length;
+      const pendingBills = bills.filter(b => b.status === 'pending');
+      const paidCount = bills.filter(b => b.status === 'paid').length;
+      const pendingTotal = pendingBills.reduce((s, b) => s + Number(b.totalValue || 0), 0);
+      const latestKey = bills[0]?.sortKey || '';
+      const latestTotal = bills.filter(b => b.sortKey === latestKey).reduce((s, b) => s + Number(b.totalValue || 0), 0);
+
+      container.innerHTML = `
+        <!-- Banner Saudação -->
+        <div class="rounded-3xl p-6 sm:p-8 relative overflow-hidden border border-blue-500/30 bg-gradient-to-r from-[#0F172A] via-[#131E3A] to-[#1E1B4B] text-white">
+          <div class="absolute right-0 top-0 w-64 h-64 bg-cyan-400/15 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-bold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Monitoramento Ativo • Sabesp & Enel
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black">Olá, ${state.user.fullName.split(' ')[0]}!</h2>
+              <p class="text-sm text-blue-100/90 max-w-xl">
+                Você possui <strong>${pendingBills.length} conta(s) pendente(s)</strong> totalizando <strong>${formatBRL(pendingTotal)}</strong>. Escaneie uma nova fatura para análise imediata com IA.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="navigateTo('analyze')" class="px-5 py-3.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-400/25 flex items-center gap-2 cursor-pointer">
+                <i data-lucide="scan-line" class="w-5 h-5"></i> Analisar minha conta
+              </button>
+              <button onclick="navigateTo('assistant')" class="px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20 flex items-center gap-2 cursor-pointer">
+                <i data-lucide="bot" class="w-4 h-4"></i> Perguntar à IA
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Cards Interativos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div onclick="state.historyFilterProvider='ALL';navigateTo('bills')" class="glass-panel p-5 rounded-2xl cursor-pointer hover:border-cyan-500/50 transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Último Ciclo</span>
+              <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="credit-card" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-2xl font-black">${formatBRL(latestTotal)}</p>
+            <p class="text-xs text-cyan-400 mt-1">${bills.length} faturas registradas →</p>
+          </div>
+
+          <div onclick="state.historyFilterProvider='SABESP';navigateTo('bills')" class="glass-panel p-5 rounded-2xl cursor-pointer hover:border-cyan-500/50 transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Contas Sabesp</span>
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="droplets" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-2xl font-black">${sabespCount} faturas</p>
+            <p class="text-xs text-slate-400 mt-1">Último: ${bills.find(b => b.provider === 'SABESP')?.consumption || 0} m³</p>
+          </div>
+
+          <div onclick="state.historyFilterProvider='ENEL';navigateTo('bills')" class="glass-panel p-5 rounded-2xl cursor-pointer hover:border-violet-500/50 transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Contas Enel</span>
+              <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center"><i data-lucide="zap" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-2xl font-black">${enelCount} faturas</p>
+            <p class="text-xs text-slate-400 mt-1">Último: ${bills.find(b => b.provider === 'ENEL')?.consumption || 0} kWh</p>
+          </div>
+
+          <div onclick="state.historyFilterStatus='pending';navigateTo('bills')" class="glass-panel p-5 rounded-2xl cursor-pointer hover:border-amber-500/50 transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pagas vs Pendentes</span>
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="clock" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-2xl font-black"><span class="text-amber-400">${pendingBills.length}</span> <span class="text-xs font-normal text-slate-400">pend. /</span> <span class="text-emerald-400">${paidCount}</span> <span class="text-xs font-normal text-slate-400">pagas</span></p>
+            <p class="text-xs text-amber-400 mt-1">Em aberto: ${formatBRL(pendingTotal)}</p>
+          </div>
+        </div>
+
+        <!-- Gráfico + Próximos Vencimentos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 glass-panel rounded-3xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-extrabold">Evolução Mensal (Água vs Energia)</h3>
+                <p class="text-xs text-slate-400">Comparativo em Reais (R$) das faturas analisadas</p>
+              </div>
+              <button onclick="navigateTo('compare')" class="text-xs text-cyan-400 hover:underline font-semibold">Comparativos →</button>
+            </div>
+            <div class="h-72"><canvas id="dashboard-chart"></canvas></div>
+          </div>
+
+          <div class="lg:col-span-4 glass-panel rounded-3xl p-6 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-extrabold mb-1 flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4 text-cyan-400"></i> Próximos Vencimentos
+              </h3>
+              <p class="text-xs text-slate-400 mb-4">Faturas aguardando pagamento</p>
+              <div class="space-y-3">
+                ${pendingBills.length === 0
+                  ? `<div class="sub-panel p-5 rounded-2xl text-center"><i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-400 mx-auto mb-2"></i><p class="text-xs font-bold">Tudo em dia!</p></div>`
+                  : pendingBills.slice(0, 3).map(b => `
+                    <div onclick="openBillModal('${b.id}')" class="sub-panel p-3.5 rounded-2xl hover:border-cyan-500/40 cursor-pointer transition-all">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${b.provider === 'SABESP' ? 'bg-cyan-500/15 text-cyan-400' : 'bg-blue-500/15 text-blue-400'}">${b.provider}</span>
+                        <span class="text-xs font-bold text-amber-400">Vence ${b.dueDateFormatted}</span>
+                      </div>
+                      <div class="flex items-center justify-between mt-2">
+                        <div>
+                          <p class="text-sm font-black">${formatBRL(b.totalValue)}</p>
+                          <p class="text-[11px] text-slate-400">${b.consumption} ${b.consumptionUnit}</p>
+                        </div>
+                        <button onclick="event.stopPropagation();toggleBillStatus('${b.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold">Marcar Paga</button>
+                      </div>
+                    </div>
+                  `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Renderizar Chart.js
+      const monthMap = {};
+      [...bills].reverse().forEach(b => {
+        const k = b.monthLabel || b.monthYear;
+        if (!monthMap[k]) monthMap[k] = { enel: 0, sabesp: 0 };
+        if (b.provider === 'ENEL') monthMap[k].enel += Number(b.totalValue) || 0;
+        else monthMap[k].sabesp += Number(b.totalValue) || 0;
+      });
+      const labels = Object.keys(monthMap);
+      const ctx = document.getElementById('dashboard-chart')?.getContext('2d');
+      if (ctx) {
+        state.charts.dash = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Enel (Energia R$)', data: labels.map(l => monthMap[l].enel), borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.18)', fill: true, tension: 0.4, borderWidth: 3 },
+              { label: 'Sabesp (Água R$)', data: labels.map(l => monthMap[l].sabesp), borderColor: '#06B6D4', backgroundColor: 'rgba(6,182,212,0.18)', fill: true, tension: 0.4, borderWidth: 3 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: state.theme === 'dark' ? '#CBD5E1' : '#334155' } } },
+            scales: {
+              x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+              y: { ticks: { color: '#94A3B8', callback: v => 'R$ ' + v }, grid: { color: 'rgba(148,163,184,0.1)' } }
+            }
+          }
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 2: ANALISAR CONTA (OCR + GEMINI AI + EXPLICADOR ITEM POR ITEM)
+    // -------------------------------------------------------------------------
+    function renderAnalyze(container) {
+      const res = state.analyzedResult;
+      container.innerHTML = `
+        <div class="glass-panel rounded-3xl p-6 sm:p-8">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold mb-2">
+                <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> OCR + Inteligência Artificial Generativa
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black">Analisar minha conta</h2>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Envie uma foto, captura da câmera ou PDF da sua fatura Sabesp ou Enel. A IA extrai todos os valores e explica cada cobrança.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="runSampleScan('SABESP')" class="px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-400 text-xs font-bold flex items-center gap-2 cursor-pointer">
+                <i data-lucide="droplets" class="w-4 h-4"></i> Testar Sabesp Exemplo
+              </button>
+              <button onclick="runSampleScan('ENEL')" class="px-3.5 py-2.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-400 text-xs font-bold flex items-center gap-2 cursor-pointer">
+                <i data-lucide="zap" class="w-4 h-4"></i> Testar Enel Exemplo
+              </button>
+            </div>
+          </div>
+
+          <!-- Upload Zone -->
+          <div class="border-2 border-dashed border-slate-700 hover:border-cyan-400 rounded-3xl p-8 text-center transition-all bg-slate-900/30">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <i data-lucide="upload" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-extrabold mb-1">Selecione sua fatura ou tire uma foto</h3>
+            <p class="text-xs text-slate-400 mb-5">Suporta JPG, PNG, WEBP e PDF da Sabesp ou Enel</p>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <label class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer">
+                <i data-lucide="file-text" class="w-4 h-4"></i> Escolher Arquivo / PDF
+                <input type="file" accept="image/*,application/pdf" class="hidden" onchange="handleBillFileUpload(event)" />
+              </label>
+              <label class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer border border-slate-700">
+                <i data-lucide="camera" class="w-4 h-4 text-cyan-400"></i> Usar Câmera
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBillFileUpload(event)" />
+              </label>
+            </div>
+
+            ${state.uploadedFile ? `
+              <div class="mt-6 pt-6 border-t border-slate-700/40 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-xl mx-auto">
+                <div class="text-left">
+                  <p class="text-sm font-bold">${state.uploadedFile.name}</p>
+                  <p class="text-xs text-slate-400">${(state.uploadedFile.size / 1024).toFixed(1)} KB • Pronto para processamento IA</p>
+                </div>
+                <button onclick="processUploadedBillWithAI()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-cyan-500 to-violet-600 text-white font-bold text-sm shadow-lg flex items-center gap-2 cursor-pointer">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> Processar com IA
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Scanner Loader -->
+          <div id="scan-loader" class="hidden mt-8 p-8 rounded-3xl bg-slate-900/90 border border-cyan-500/40 text-center space-y-3 relative overflow-hidden">
+            <div class="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent animate-laser"></div>
+            <div class="w-12 h-12 rounded-full border-4 border-cyan-400/30 border-t-cyan-400 animate-spin mx-auto"></div>
+            <h4 class="text-base font-extrabold text-cyan-300">Lendo documento com OCR Neural & IA...</h4>
+            <p id="scan-stage-text" class="text-xs text-slate-400">Identificando concessionária, consumo e tributos...</p>
+          </div>
+        </div>
+
+        ${res ? `
+          <div class="glass-panel rounded-3xl p-6 sm:p-8 border-cyan-500/40 space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-700/40">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400">Leitura Concluída</span>
+                <h3 class="text-2xl font-black mt-1">Fatura ${res.provider} • ${res.monthYear}</h3>
+                <p class="text-xs text-slate-400">${res.tariffFlag || ''}</p>
+              </div>
+              <div class="md:text-right">
+                <span class="text-xs uppercase font-bold text-slate-400">Valor Total</span>
+                <p class="text-3xl font-black text-cyan-400">${formatBRL(res.totalValue)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">Titular</span><p class="text-sm font-bold truncate">${res.holderName || 'Não identificado'}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">${res.provider === 'SABESP' ? 'RGI / Conta' : 'Nº Instalação'}</span><p class="text-sm font-bold">${res.accountNumber || 'Não identificado'}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">Consumo</span><p class="text-sm font-black text-cyan-400">${res.consumption} ${res.consumptionUnit}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">Vencimento</span><p class="text-sm font-bold text-amber-400">${res.dueDateFormatted || 'Não identificado'}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl sm:col-span-2"><span class="text-[11px] text-slate-400">Endereço</span><p class="text-xs font-semibold">${res.address || 'Não identificado'}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">Código Cliente</span><p class="text-sm font-bold">${res.clientCode || 'Não identificado'}</p></div>
+              <div class="sub-panel p-3.5 rounded-2xl"><span class="text-[11px] text-slate-400">Emissão</span><p class="text-sm font-bold">${res.issueDate || 'Não identificado'}</p></div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-start gap-3">
+              <i data-lucide="bot" class="w-5 h-5 text-cyan-400 shrink-0 mt-0.5"></i>
+              <div>
+                <p class="text-xs font-extrabold text-cyan-400 uppercase">Resumo Inteligente ContaSmart AI</p>
+                <p class="text-sm mt-1 leading-relaxed">${res.aiSummary}</p>
+              </div>
+            </div>
+
+            <!-- Explicador Detalhado de cada Item -->
+            <div class="space-y-3">
+              <h4 class="text-base font-extrabold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i> Explicador de Cobranças (Item por Item)</h4>
+              ${(res.items || []).map((item, idx) => `
+                <div class="sub-panel p-4 rounded-2xl space-y-2">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-400 text-xs font-bold">${item.percentage || 0}%</span>
+                      <span class="text-sm font-extrabold">${item.name}</span>
+                    </div>
+                    <span class="text-sm font-black text-cyan-400">${formatBRL(item.value)}</span>
+                  </div>
+                  <p class="text-xs text-slate-300 dark:text-slate-300 leading-relaxed">${item.explanation}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-slate-400">
+                    <div><strong>Motivo:</strong> ${item.reason}</div>
+                    <div><strong>Cálculo:</strong> ${item.calculation}</div>
+                  </div>
+                  <div class="pt-1">
+                    <button onclick="askCopilotAboutItem('${item.name.replace(/'/g, '')}', '${formatBRL(item.value)}', '${res.provider}')" class="text-xs text-violet-400 hover:underline font-bold flex items-center gap-1 cursor-pointer">
+                      <i data-lucide="bot" class="w-3.5 h-3.5"></i> Perguntar à IA sobre esta cobrança →
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-700/40">
+              <button onclick="saveAnalyzedBill(false)" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer">Salvar como Pendente</button>
+              <button onclick="saveAnalyzedBill(true)" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Salvar como Paga</button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function handleBillFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.uploadedFile = file;
+      renderCurrentTab();
+    }
+
+    function runSampleScan(provider) {
+      const loader = document.getElementById('scan-loader');
+      if (loader) loader.classList.remove('hidden');
+
+      setTimeout(() => {
+        if (provider === 'SABESP') {
+          state.analyzedResult = {
+            ...JSON.parse(JSON.stringify(DEMO_BILLS[1])),
+            id: 'scan-' + Date.now(),
+            monthYear: '12/2026',
+            monthLabel: 'Dez/26',
+            sortKey: '2026-12',
+            issueDate: '01/12/2026',
+            dueDateFormatted: '20/12/2026',
+            consumption: 16,
+            totalValue: 158.90,
+            aiSummary: 'Fatura Sabesp de Dezembro/2026 processada. Detectado consumo de 16 m³ (+14,2% acima da sua média de 14 m³).'
+          };
+        } else {
+          state.analyzedResult = {
+            ...JSON.parse(JSON.stringify(DEMO_BILLS[0])),
+            id: 'scan-' + Date.now(),
+            monthYear: '12/2026',
+            monthLabel: 'Dez/26',
+            sortKey: '2026-12',
+            issueDate: '01/12/2026',
+            dueDateFormatted: '18/12/2026',
+            consumption: 310,
+            totalValue: 294.60,
+            aiSummary: 'Fatura Enel de Dezembro/2026 processada. Consumo de 310 kWh com Bandeira Amarela ativa.'
+          };
+        }
+        renderCurrentTab();
+        showToast('Fatura ' + provider + ' analisada com sucesso!');
+      }, 1400);
+    }
+
+    async function processUploadedBillWithAI() {
+      if (!state.uploadedFile) return;
+      const loader = document.getElementById('scan-loader');
+      if (loader) loader.classList.remove('hidden');
+
+      // Se o usuário configurou chave Gemini nas Configurações, executa chamada multimodal real
+      if (state.geminiApiKey) {
+        try {
+          const base64 = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result.split(',')[1]);
+            r.onerror = reject;
+            r.readAsDataURL(state.uploadedFile);
+          });
+
+          const prompt = `Analise esta fatura de água (Sabesp) ou energia (Enel) do Brasil. Extraia os dados reais sem inventar valores (use "Não identificado" se ausente). Retorne APENAS JSON válido no formato:
+          {"provider":"SABESP ou ENEL","monthYear":"MM/AAAA","holderName":"","address":"","accountNumber":"","clientCode":"","issueDate":"","dueDateFormatted":"","consumption":0,"consumptionUnit":"kWh ou m³","totalValue":0,"tariffFlag":"","aiSummary":"","items":[{"name":"","value":0,"percentage":0,"explanation":"","reason":"","calculation":""}]}`;
+
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiApiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: state.uploadedFile.type || 'image/png', data: base64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          const data = await resp.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.analyzedResult = { ...parsed, id: 'ai-' + Date.now(), monthLabel: parsed.monthYear, sortKey: '2026-12' };
+            state.uploadedFile = null;
+            renderCurrentTab();
+            showToast('Documento extraído com Gemini AI!');
+            return;
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Falha na API Gemini. Verifique sua chave em Configurações.', true);
+        }
+      }
+
+      // Fallback inteligente demonstrativo caso não haja chave configurada
+      const isWater = state.uploadedFile.name.toLowerCase().includes('sabesp') || state.uploadedFile.name.toLowerCase().includes('agua');
+      state.uploadedFile = null;
+      runSampleScan(isWater ? 'SABESP' : 'ENEL');
+    }
+
+    function saveAnalyzedBill(isPaid) {
+      if (!state.analyzedResult) return;
+      const newBill = { ...state.analyzedResult, status: isPaid ? 'paid' : 'pending' };
+      state.bills.unshift(newBill);
+      state.notifications.unshift({
+        id: 'n-' + Date.now(),
+        title: `Fatura ${newBill.provider} Salva`,
+        message: `Conta ${newBill.monthYear} (${formatBRL(newBill.totalValue)}) adicionada ao histórico.`,
+        read: false,
+        time: 'Agora'
+      });
+      state.analyzedResult = null;
+      persistState();
+      renderNotifications();
+      navigateTo('bills');
+      showToast('Conta salva no seu histórico!');
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 3: MINHAS CONTAS (HISTÓRICO)
+    // -------------------------------------------------------------------------
+    function renderBills(container) {
+      const filtered = state.bills.filter(b => {
+        if (state.historyFilterProvider !== 'ALL' && b.provider !== state.historyFilterProvider) return false;
+        if (state.historyFilterStatus !== 'ALL' && b.status !== state.historyFilterStatus) return false;
+        if (state.historySearch) {
+          const q = state.historySearch.toLowerCase();
+          return (b.holderName || '').toLowerCase().includes(q) || (b.monthYear || '').includes(q) || (b.accountNumber || '').includes(q);
+        }
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="glass-panel rounded-3xl p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" placeholder="Buscar por titular, mês ou RGI/instalação..." value="${state.historySearch}" oninput="state.historySearch=this.value;renderCurrentTab()" class="px-4 py-2.5 rounded-xl text-xs bg-slate-900/80 border border-slate-700 text-white outline-none" />
+            <select onchange="state.historyFilterProvider=this.value;renderCurrentTab()" class="px-3 py-2.5 rounded-xl text-xs bg-slate-900/80 border border-slate-700 text-white outline-none">
+              <option value="ALL" ${state.historyFilterProvider === 'ALL' ? 'selected' : ''}>Todas Concessionárias</option>
+              <option value="SABESP" ${state.historyFilterProvider === 'SABESP' ? 'selected' : ''}>Sabesp (Água)</option>
+              <option value="ENEL" ${state.historyFilterProvider === 'ENEL' ? 'selected' : ''}>Enel (Energia)</option>
+            </select>
+            <select onchange="state.historyFilterStatus=this.value;renderCurrentTab()" class="px-3 py-2.5 rounded-xl text-xs bg-slate-900/80 border border-slate-700 text-white outline-none">
+              <option value="ALL" ${state.historyFilterStatus === 'ALL' ? 'selected' : ''}>Todos os Status</option>
+              <option value="paid" ${state.historyFilterStatus === 'paid' ? 'selected' : ''}>Pagas</option>
+              <option value="pending" ${state.historyFilterStatus === 'pending' ? 'selected' : ''}>Pendentes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filtered.length === 0
+            ? `<div class="md:col-span-2 glass-panel rounded-3xl p-12 text-center"><p class="text-sm font-bold">Nenhuma conta encontrada.</p></div>`
+            : filtered.map(b => `
+              <div onclick="openBillModal('${b.id}')" class="glass-panel rounded-2xl p-5 hover:border-cyan-500/50 transition-all cursor-pointer space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center ${b.provider === 'SABESP' ? 'bg-cyan-500/15 text-cyan-400' : 'bg-blue-500/15 text-blue-400'}">
+                      <i data-lucide="${b.provider === 'SABESP' ? 'droplets' : 'zap'}" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h4 class="text-sm font-extrabold">${b.provider} • ${b.monthYear}</h4>
+                      <p class="text-[11px] text-slate-400">Conta: ${b.accountNumber}</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${b.status === 'paid' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
+                    ${b.status === 'paid' ? 'Paga' : 'Pendente'}
+                  </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 p-3 rounded-xl sub-panel text-xs">
+                  <div><span class="text-[10px] text-slate-400 block">Valor</span><strong class="text-cyan-400">${formatBRL(b.totalValue)}</strong></div>
+                  <div><span class="text-[10px] text-slate-400 block">Consumo</span><strong>${b.consumption} ${b.consumptionUnit}</strong></div>
+                  <div><span class="text-[10px] text-slate-400 block">Vencimento</span><strong>${b.dueDateFormatted}</strong></div>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-700/30 text-xs">
+                  <span class="text-cyan-400 font-bold">Ver detalhes & IA →</span>
+                  <div class="flex gap-2">
+                    <button onclick="event.stopPropagation();toggleBillStatus('${b.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">${b.status === 'paid' ? 'Reabrir' : 'Pagar'}</button>
+                    <button onclick="event.stopPropagation();deleteBill('${b.id}')" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+        </div>
+      `;
+    }
+
+    function openBillModal(id) {
+      const b = state.bills.find(x => x.id === id);
+      if (!b) return;
+      const modal = document.getElementById('bill-modal');
+      const content = document.getElementById('bill-modal-content');
+      content.innerHTML = `
+        <div class="flex items-center justify-between pb-4 border-b border-slate-700/40">
+          <div>
+            <span class="text-xs font-extrabold text-cyan-400">${b.provider} • ${b.monthYear}</span>
+            <h3 class="text-2xl font-black">${formatBRL(b.totalValue)}</h3>
+          </div>
+          <button onclick="document.getElementById('bill-modal').classList.add('hidden')" class="p-2 rounded-xl bg-slate-800 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs leading-relaxed">
+          <strong class="text-cyan-400 block mb-1">Diagnóstico IA:</strong> ${b.aiSummary || 'Fatura processada com sucesso.'}
+        </div>
+        <div class="space-y-2.5">
+          ${(b.items || []).map(it => `
+            <div class="sub-panel p-3.5 rounded-2xl text-xs space-y-1">
+              <div class="flex justify-between font-bold"><span>${it.name}</span><span class="text-cyan-400">${formatBRL(it.value)}</span></div>
+              <p class="text-slate-400">${it.explanation}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-700/40">
+          <button onclick="document.getElementById('bill-modal').classList.add('hidden');askCopilotAboutItem('Fatura completa ${b.provider} ${b.monthYear}', '${formatBRL(b.totalValue)}', '${b.provider}')" class="px-4 py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold">Perguntar à IA</button>
+          <button onclick="toggleBillStatus('${b.id}');openBillModal('${b.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">${b.status === 'paid' ? 'Marcar Pendente' : 'Marcar como Paga'}</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function toggleBillStatus(id) {
+      const b = state.bills.find(x => x.id === id);
+      if (b) {
+        b.status = b.status === 'paid' ? 'pending' : 'paid';
+        persistState();
+        renderCurrentTab();
+        showToast(b.status === 'paid' ? 'Fatura marcada como Paga!' : 'Fatura reaberta como Pendente.');
+      }
+    }
+
+    function deleteBill(id) {
+      state.bills = state.bills.filter(x => x.id !== id);
+      persistState();
+      renderCurrentTab();
+      showToast('Documento excluído com segurança.');
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 4: COMPARATIVOS
+    // -------------------------------------------------------------------------
+    function renderCompare(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-panel rounded-3xl p-6">
+            <h3 class="text-base font-extrabold mb-1">Consumo Elétrico Mensal (kWh)</h3>
+            <p class="text-xs text-slate-400 mb-4">Histórico de consumo Enel</p>
+            <div class="h-64"><canvas id="chart-kwh"></canvas></div>
+          </div>
+          <div class="glass-panel rounded-3xl p-6">
+            <h3 class="text-base font-extrabold mb-1">Consumo de Água Mensal (m³)</h3>
+            <p class="text-xs text-slate-400 mb-4">1 m³ = 1.000 litros de água (Sabesp)</p>
+            <div class="h-64"><canvas id="chart-m3"></canvas></div>
+          </div>
+        </div>
+      `;
+
+      const reversed = [...state.bills].reverse();
+      const enelBills = reversed.filter(b => b.provider === 'ENEL');
+      const sabespBills = reversed.filter(b => b.provider === 'SABESP');
+
+      const ctxKwh = document.getElementById('chart-kwh')?.getContext('2d');
+      if (ctxKwh) {
+        state.charts.kwh = new Chart(ctxKwh, {
+          type: 'bar',
+          data: { labels: enelBills.map(b => b.monthLabel), datasets: [{ label: 'Consumo (kWh)', data: enelBills.map(b => b.consumption), backgroundColor: '#3B82F6', borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+      const ctxM3 = document.getElementById('chart-m3')?.getContext('2d');
+      if (ctxM3) {
+        state.charts.m3 = new Chart(ctxM3, {
+          type: 'bar',
+          data: { labels: sabespBills.map(b => b.monthLabel), datasets: [{ label: 'Consumo (m³)', data: sabespBills.map(b => b.consumption), backgroundColor: '#06B6D4', borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 5: LOCAIS PRÓXIMOS — SABESP E ENEL
+    // -------------------------------------------------------------------------
+    function calcDistKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return +(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+    }
+
+    function requestGeolocation() {
+      if (!navigator.geolocation) {
+        showToast('Geolocalização não suportada neste navegador.', true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          state.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          renderCurrentTab();
+          showToast('Localização obtida! Agências ordenadas por proximidade.');
+        },
+        () => showToast('Permissão negada. Utilize a busca por CEP ou bairro.', true)
+      );
+    }
+
+    function renderLocations(container) {
+      const ref = state.userCoords || { lat: -23.5614, lng: -46.6559 };
+      const list = SERVICE_LOCATIONS.map(l => ({ ...l, dist: calcDistKm(ref.lat, ref.lng, l.lat, l.lng) }))
+        .filter(l => (state.locationFilter === 'ALL' || l.provider === state.locationFilter))
+        .filter(l => !state.locationSearch || (l.name + l.address + l.neighborhood + l.cep).toLowerCase().includes(state.locationSearch.toLowerCase()))
+        .sort((a, b) => a.dist - b.dist);
+
+      container.innerHTML = `
+        <div class="glass-panel rounded-3xl p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-extrabold flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-cyan-400"></i> Agências Sabesp e Postos Enel</h2>
+              <p class="text-xs text-slate-400">Localize unidades oficiais e abra a rota diretamente no Google Maps</p>
+            </div>
+            <button onclick="requestGeolocation()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer self-start">
+              <i data-lucide="navigation" class="w-4 h-4"></i> ${state.userCoords ? 'Localização Ativa' : 'Usar Minha Localização'}
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="text" placeholder="Buscar por CEP, bairro (Pinheiros, Sé, Santana) ou cidade..." value="${state.locationSearch}" oninput="state.locationSearch=this.value;renderCurrentTab()" class="flex-1 px-4 py-2.5 rounded-xl text-xs bg-slate-900/80 border border-slate-700 text-white outline-none" />
+            <div class="flex gap-2">
+              ${['ALL', 'SABESP', 'ENEL'].map(f => `
+                <button onclick="state.locationFilter='${f}';renderCurrentTab()" class="px-4 py-2.5 rounded-xl text-xs font-bold ${state.locationFilter === f ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${f === 'ALL' ? 'Todos' : f}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${list.map(loc => `
+            <div class="glass-panel p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full ${loc.provider === 'SABESP' ? 'bg-cyan-500/15 text-cyan-400' : 'bg-blue-500/15 text-blue-400'}">${loc.provider}</span>
+                  <span class="text-xs font-bold text-emerald-400">~${loc.dist} km</span>
+                </div>
+                <h4 class="text-sm font-extrabold">${loc.name}</h4>
+                <p class="text-xs text-slate-400">${loc.address}</p>
+                <p class="text-[11px] text-slate-400 pt-1">🕒 ${loc.hours} • 📞 ${loc.phone}</p>
+              </div>
+              <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.name + ' ' + loc.address)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir no Google Maps
+              </a>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 6: ASSISTENTE IA (CONTASMART COPILOT)
+    // -------------------------------------------------------------------------
+    function renderAssistant(container) {
+      container.innerHTML = `
+        <div class="glass-panel rounded-3xl overflow-hidden flex flex-col h-[calc(100vh-11rem)] min-h-[500px]">
+          <div class="p-4 border-b border-slate-700/40 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 via-cyan-500 to-violet-600 flex items-center justify-center text-white"><i data-lucide="bot" class="w-6 h-6"></i></div>
+              <div>
+                <h3 class="text-sm font-extrabold">ContaSmart Copilot AI</h3>
+                <p class="text-[11px] text-emerald-400">Especialista Sabesp & Enel • Português Brasil</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-4 py-2.5 border-b border-slate-700/30 flex gap-2 overflow-x-auto">
+            ${['Por que minha conta aumentou?', 'O que é consumo em kWh?', 'O que são metros cúbicos (m³)?', 'Por que pago esgoto?'].map(q => `
+              <button onclick="sendCopilotMessage('${q}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 hover:bg-blue-600/30 text-cyan-300 border border-slate-700 cursor-pointer">${q}</button>
+            `).join('')}
+          </div>
+
+          <div id="chat-feed" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+            ${state.chatMessages.map(m => `
+              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[82%] rounded-2xl p-4 text-sm leading-relaxed ${m.role === 'user' ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white' : 'sub-panel'}">
+                  <div class="whitespace-pre-line">${m.text}</div>
+                  <span class="block text-[10px] opacity-70 mt-1">${m.time}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <form onsubmit="event.preventDefault();const inp=document.getElementById('copilot-input');sendCopilotMessage(inp.value);inp.value='';" class="p-4 border-t border-slate-700/40 flex gap-2">
+            <input type="text" id="copilot-input" placeholder="Pergunte qualquer dúvida sobre sua fatura..." class="flex-1 px-4 py-3 rounded-xl text-sm bg-slate-900/90 border border-slate-700 text-white outline-none" />
+            <button type="submit" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer"><i data-lucide="send" class="w-4 h-4"></i></button>
+          </form>
+        </div>
+      `;
+      const feed = document.getElementById('chat-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+
+    function askCopilotAboutItem(itemName, value, provider) {
+      navigateTo('assistant');
+      sendCopilotMessage(`Explique de forma simples o item "${itemName}" (${value}) da minha conta ${provider} e como posso economizar.`);
+    }
+
+    async function sendCopilotMessage(text) {
+      if (!text || !text.trim()) return;
+      const q = text.trim();
+      const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      state.chatMessages.push({ role: 'user', text: q, time: now });
+      renderCurrentTab();
+
+      // Se houver chave Gemini salva, consulta IA real
+      if (state.geminiApiKey) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiApiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Você é especialista em contas Sabesp e Enel no Brasil. Responda em português didático e curto: ${q}` }] }]
+            })
+          });
+          const data = await resp.json();
+          const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (ans) {
+            state.chatMessages.push({ role: 'assistant', text: ans, time: now });
+            renderCurrentTab();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Base de conhecimento inteligente local imediata
+      const ql = q.toLowerCase();
+      let reply = 'Analisando seu perfil de faturas Sabesp e Enel: recomenda-se acompanhar o consumo semanal pelo medidor. Se desejar análises personalizadas ilimitadas com IA generativa, você também pode inserir sua chave gratuita do Google Gemini na aba Configurações.';
+      if (ql.includes('aumentou')) {
+        reply = 'Os 3 principais motivos para aumento na fatura são:\n1. **Bandeira Tarifária (Enel):** Bandeiras Amarela ou Vermelha adicionam taxa extra a cada 100 kWh.\n2. **Faixa Progressiva (Sabesp):** Acima de 10 m³, o valor do metro cúbico sobe e é multiplicado por 2 (água + esgoto).\n3. **Aparelhos térmicos ou vazamentos:** Chuveiro elétrico no inverno ou microvazamentos ocultos.';
+      } else if (ql.includes('kwh')) {
+        reply = '**kWh (Quilowatt-hora)** é a unidade que mede a energia elétrica consumida. Um aparelho de 1.000 Watts ligado por 1 hora consome 1 kWh. Na conta da Enel, você paga pela energia gerada (TE) + transporte pela rede (TUSD) + tributos.';
+      } else if (ql.includes('m³') || ql.includes('cúbicos')) {
+        reply = '**1 metro cúbico (1 m³)** equivale exatamente a **1.000 litros de água**. A Sabesp cobra uma tarifa mínima até 10 m³ (10.000 litros) e valores progressivos para o consumo excedente.';
+      } else if (ql.includes('esgoto')) {
+        reply = 'A **tarifa de esgoto** remunera a coleta, afastamento e tratamento ambiental dos efluentes do imóvel para evitar poluição dos rios. Pela regulação paulista (ARSESP), o valor do esgoto corresponde a 100% do valor da água consumida.';
+      }
+
+      setTimeout(() => {
+        state.chatMessages.push({ role: 'assistant', text: reply, time: now });
+        renderCurrentTab();
+      }, 450);
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 7: PERFIL
+    // -------------------------------------------------------------------------
+    function renderProfile(container) {
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div class="flex items-center gap-4 pb-6 border-b border-slate-700/40">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 via-cyan-500 to-violet-600 flex items-center justify-center text-2xl font-black text-white">
+              ${state.user.fullName.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <h2 class="text-xl font-black">${state.user.fullName}</h2>
+              <p class="text-xs text-slate-400">${state.user.email} • Desde ${state.user.createdAt}</p>
+            </div>
+          </div>
+
+          <form onsubmit="event.preventDefault();state.user.fullName=document.getElementById('prof-name').value;persistState();initAppShell();showToast('Perfil atualizado!');" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">Nome Completo</label>
+              <input type="text" id="prof-name" value="${state.user.fullName}" class="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-900/80 border border-slate-700 text-white outline-none" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Salvar Alterações</button>
+          </form>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TELA 8: CONFIGURAÇÕES & LGPD & CHAVE API IA
+    // -------------------------------------------------------------------------
+    function renderSettings(container) {
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div class="glass-panel rounded-3xl p-6 space-y-4">
+            <h3 class="text-base font-extrabold">Inteligência Artificial (Chave Gemini Opcional)</h3>
+            <p class="text-xs text-slate-400">Insira sua chave da API Google Gemini para ativar OCR multimodal real em fotos e PDFs enviados. A chave fica salva apenas localmente no seu navegador.</p>
+            <div class="flex gap-2">
+              <input type="password" id="gemini-key-input" placeholder="AIzaSy..." value="${state.geminiApiKey}" class="flex-1 px-4 py-2.5 rounded-xl text-xs bg-slate-900/80 border border-slate-700 text-white outline-none" />
+              <button onclick="state.geminiApiKey=document.getElementById('gemini-key-input').value.trim();persistState();showToast('Chave de IA salva com segurança!');" class="px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold cursor-pointer">Salvar Chave</button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-6 space-y-4">
+            <h3 class="text-base font-extrabold">Aparência e Notificações</h3>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">Tema da Interface (${state.theme === 'dark' ? 'Escuro' : 'Claro'})</span>
+              <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">Alternar Tema</button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-6 space-y-4 border-rose-500/30">
+            <h3 class="text-base font-extrabold text-emerald-400">Privacidade e LGPD</h3>
+            <p class="text-xs text-slate-400">Exporte todos os seus dados em formato JSON ou exclua permanentemente sua conta deste dispositivo.</p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="exportLGPDData()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">Exportar Meus Dados (JSON)</button>
+              <button onclick="localStorage.clear();location.reload();" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Excluir Conta e Limpar Tudo</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportLGPDData() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ user: state.user, bills: state.bills }, null, 2));
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = 'contasmart-dados-lgpd.json';
+      a.click();
+      showToast('Backup LGPD exportado!');
+    }
+
+    // =========================================================================
+    // 8. INICIALIZAÇÃO AO CARREGAR A PÁGINA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      if (state.user) {
+        initAppShell();
+      } else {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
